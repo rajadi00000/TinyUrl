@@ -1,0 +1,161 @@
+:root {
+  --fog: #e6eaf0;
+  --paper: #fcfcf9;
+  --ink: #131c33;
+  --cobalt: #2b44d1;
+  --cobalt-deep: #2236a8;
+  --slate: #5f6980;
+  --rule: #c9d0db;
+  --alert: #b3261e;
+
+  --font-display: 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif-condensed, sans-serif;
+  --font-body: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  --radius: 10px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--fog);
+  color: var(--ink);
+  font: 400 1rem/1.55 var(--font-body);
+}
+
+:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+input::placeholder {
+  color: #9aa2b3;
+}
+
+/* ---------- Type ---------- */
+
+.headline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-stretch: condensed;
+  font-size: clamp(2.75rem, 9vw, 5.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  max-width: 11ch;
+}
+
+.lede {
+  margin: 1rem 0 0;
+  font-size: 1.125rem;
+  color: var(--slate);
+  max-width: 34ch;
+}
+
+.eyebrow,
+.field-label {
+  margin: 0;
+  font: 600 0.75rem/1.2 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--slate);
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.optional {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--slate);
+}
+
+.form-error {
+  margin: 1rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--alert);
+  color: var(--alert);
+  font-weight: 500;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn-primary {
+  flex: none;
+  display: inline-block;
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  padding: 0.7rem 1.35rem;
+  background: var(--cobalt);
+  color: var(--paper);
+  font: 600 1rem/1.2 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.btn-primary:hover {
+  background: var(--cobalt-deep);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.btn-text {
+  border: 0;
+  background: none;
+  padding: 0.25rem 0;
+  font: 500 0.875rem/1 var(--font-body);
+  color: var(--slate);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-text:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+}
+
+/* Standalone page used when the root layout itself fails. */
+.error-page {
+  width: min(100% - 2.5rem, 46rem);
+  margin-inline: auto;
+  padding-block: clamp(3rem, 10vh, 6rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

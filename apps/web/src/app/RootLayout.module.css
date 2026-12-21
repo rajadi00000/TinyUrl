@@ -1,0 +1,52 @@
+.masthead,
+.page {
+  width: min(100% - 2.5rem, 46rem);
+  margin-inline: auto;
+}
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.75rem 0;
+}
+
+.page {
+  padding-block: clamp(2.5rem, 8vh, 5rem) 4rem;
+}
+
+.wordmark {
+  font: 700 1.25rem/1 var(--font-mono);
+  color: var(--ink);
+  text-decoration: none;
+  letter-spacing: -0.02em;
+}
+
+.slash {
+  color: var(--cobalt);
+}
+
+.nav {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navLink {
+  font-weight: 500;
+  font-size: 0.9375rem;
+  color: var(--slate);
+  text-decoration: none;
+}
+
+.navLink:hover,
+.navLink[aria-current='page'] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--cobalt);
+  text-underline-offset: 0.3em;
+}

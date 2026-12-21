@@ -1,0 +1,23 @@
+{
+  "name": "tinyurl",
+  "version": "1.0.0",
+  "description": "Web utilities platform: link shortener today, more tools, accounts and admin tomorrow.",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,magenta \"npm run dev -w @app/server\" \"npm run dev -w @app/web\"",
+    "build": "npm run build -w @app/web && npm run build -w @app/server",
+    "start": "npm start -w @app/server",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
