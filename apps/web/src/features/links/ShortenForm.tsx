@@ -3,7 +3,9 @@ import { ApiError } from '../../shared/api/client';
 import { linksApi, type ShortLink } from './api';
 import styles from './links.module.css';
 
-const SHORT_LINK_HOST = new URL(import.meta.env.VITE_SHORT_LINK_ORIGIN ?? window.location.origin).host;
+const SHORT_LINK_HOST = new URL(
+  import.meta.env.VITE_SHORT_LINK_ORIGIN || import.meta.env.VITE_API_ORIGIN || window.location.origin,
+).host;
 
 const EXPIRY_OPTIONS = [
   { value: '', label: 'Never' },

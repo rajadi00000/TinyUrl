@@ -20,8 +20,59 @@ npm run dev        # API on :3000, web app on http://localhost:5173
 | `npm start`             | Run the production server; it also serves the built web app |
 | `npm test`              | All test suites                                            |
 | `npm run typecheck`     | Type-check every workspace                                 |
+| `npm run smoke`         | Post-deploy checks against live URLs (`WEB_URL`, `API_URL`) |
 
-Requires Node.js ≥ 22.13. In development, Vite proxies `/api` to the server. In production, one Node process serves the API, the short-link redirects and the web app.
+Requires Node.js ≥ 22.13. In development, Vite proxies `/api` to the server. In production you can run it as a single Node process (API, redirects and web app together), or split it as described below.
+
+## Deploying (GitHub Pages + API host)
+
+GitHub Pages only serves static files, so it hosts the **web app**. The **API server** (Express, SQLite, `/:code` redirects) has to run on a host that can run Node, such as Render, Fly.io, Railway or Azure App Service. Short links use the API host's domain.
+
+```
+https://rajadi00000.github.io/TinyUrl/   ← web app (GitHub Pages)
+        │  fetch /api/v1/* (CORS)
+        ▼
+https://<your-api-host>/                ← API + short-link redirects (Node)
+```
+
+### One-time setup
+
+1. **Repo → Settings → Pages → Source:** select **GitHub Actions**.
+2. **Deploy the API** anywhere that runs Node 24:
+   - Build command: `npm ci && npm run build -w @app/server`
+   - Start command: `npm start`
+   - Set these environment variables:
+     ```
+     BASE_URL=https://<your-api-host>
+     CORS_ORIGINS=https://rajadi00000.github.io
+     WEB_APP_URL=https://rajadi00000.github.io/TinyUrl
+     WEB_DIST_DIR=/nonexistent        # API-only: page requests redirect to WEB_APP_URL
+     DATABASE_PATH=/data/app.db       # must be on a persistent disk
+     TRUST_PROXY=true
+     ```
+3. **Repo → Settings → Secrets and variables → Actions → Variables:** add `API_ORIGIN` = `https://<your-api-host>`.
+
+### What happens on every push to `main`
+
+[deploy-pages.yml](.github/workflows/deploy-pages.yml) runs these jobs:
+
+1. **build:** typecheck, run the tests, then build the web app with base path `/TinyUrl/`, the API origin from `vars.API_ORIGIN`, and a `404.html` copy so deep links work.
+2. **deploy:** publish to GitHub Pages.
+3. **smoke-test:** run [scripts/smoke-test.mjs](scripts/smoke-test.mjs) against the live site. It checks that:
+   - the page and its assets load;
+   - deep links fall back to the app;
+   - the API is healthy and CORS allows the Pages origin;
+   - a real link can be created, redirects correctly and counts the click.
+
+   It retries to absorb CDN delay. The run fails if anything is broken. If `API_ORIGIN` isn't set, the API checks are skipped with a warning.
+
+Pull requests run [ci.yml](.github/workflows/ci.yml): typecheck, test and build.
+
+To check a deployment by hand:
+
+```bash
+WEB_URL=https://rajadi00000.github.io/TinyUrl/ API_URL=https://<your-api-host> npm run smoke
+```
 
 ## Layout
 
@@ -98,6 +149,8 @@ See [apps/server/.env.example](apps/server/.env.example). Empty values fall back
 | `BASE_URL`                  | `http://localhost:$PORT` | Public origin used in generated links |
 | `DATABASE_PATH`             | `data/app.db`            | Shared by all modules; `:memory:` ok  |
 | `WEB_DIST_DIR`              | `apps/web/dist`          |                                       |
+| `WEB_APP_URL`               | —                        | External web app; page requests redirect there when no local build exists |
+| `CORS_ORIGINS`              | —                        | Comma-separated origins allowed to call `/api` |
 | `TRUST_PROXY`               | `false`                  | `true` behind a load balancer         |
 | `LINK_CODE_LENGTH`          | `7`                      | 4–16                                  |
 | `LINK_RATE_LIMIT_WINDOW_MS` | `60000`                  |                                       |

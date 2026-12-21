@@ -4,6 +4,8 @@ import { defineConfig } from 'vitest/config';
 const SERVER = 'http://localhost:3000';
 
 export default defineConfig({
+  // Sub-path the site is served from, e.g. "/TinyUrl/" on GitHub Pages project sites.
+  base: process.env.BASE_PATH || '/',
   plugins: [react()],
   server: {
     port: 5173,

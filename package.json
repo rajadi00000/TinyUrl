@@ -15,7 +15,8 @@
     "build": "npm run build -w @app/web && npm run build -w @app/server",
     "start": "npm start -w @app/server",
     "test": "npm test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "smoke": "node scripts/smoke-test.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

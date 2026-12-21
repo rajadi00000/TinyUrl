@@ -14,7 +14,12 @@ export interface Platform {
 export function createPlatform(config: AppConfig): Platform {
   const db = openDatabase(config.databasePath);
   const modules = moduleFactories.map((create) => create({ config, db }));
-  const app = createApp({ modules, webUi: createWebUi(config.webDistDir), trustProxy: config.trustProxy });
+  const app = createApp({
+    modules,
+    webUi: createWebUi(config.webDistDir, config.webAppUrl),
+    corsOrigins: config.corsOrigins,
+    trustProxy: config.trustProxy,
+  });
 
   return {
     app,

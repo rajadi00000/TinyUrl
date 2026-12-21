@@ -14,6 +14,15 @@ const envSchema = z.object({
   BASE_URL: z.url().optional(),
   DATABASE_PATH: z.string().min(1).default('data/app.db'),
   WEB_DIST_DIR: z.string().min(1).default(DEFAULT_WEB_DIST),
+  // Where the web app is hosted when it isn't served by this process (e.g. GitHub Pages).
+  WEB_APP_URL: z.url().optional(),
+  // Comma-separated browser origins allowed to call the API cross-origin.
+  CORS_ORIGINS: z
+    .string()
+    .default('')
+    .transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean))
+    .pipe(z.array(z.url()))
+    .transform((urls) => urls.map((u) => new URL(u).origin)),
   TRUST_PROXY: booleanString,
 
   LINK_CODE_LENGTH: z.coerce.number().int().min(4).max(16).default(7),
@@ -27,6 +36,8 @@ export interface AppConfig {
   baseUrl: string;
   databasePath: string;
   webDistDir: string;
+  webAppUrl: string | undefined;
+  corsOrigins: string[];
   trustProxy: boolean;
   links: {
     codeLength: number;
@@ -49,6 +60,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     baseUrl: (env.BASE_URL ?? `http://localhost:${env.PORT}`).replace(/\/+$/, ''),
     databasePath: env.DATABASE_PATH,
     webDistDir: env.WEB_DIST_DIR,
+    webAppUrl: env.WEB_APP_URL?.replace(/\/+$/, ''),
+    corsOrigins: env.CORS_ORIGINS,
     trustProxy: env.TRUST_PROXY,
     links: {
       codeLength: env.LINK_CODE_LENGTH,

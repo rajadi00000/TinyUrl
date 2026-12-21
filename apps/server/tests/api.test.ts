@@ -64,6 +64,52 @@ describe('platform', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('BAD_REQUEST');
   });
+
+  it('allows configured origins to call the API cross-origin', async () => {
+    const app = buildApp({ CORS_ORIGINS: 'https://user.github.io' });
+
+    const preflight = await request(app)
+      .options('/api/v1/links')
+      .set('Origin', 'https://user.github.io')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'Content-Type');
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers['access-control-allow-origin']).toBe('https://user.github.io');
+
+    const denied = await request(app).get('/api/v1/links/abc1234').set('Origin', 'https://evil.example');
+    expect(denied.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('includes CORS headers on body-parser errors', async () => {
+    const app = buildApp({ CORS_ORIGINS: 'https://user.github.io' });
+
+    const malformed = await request(app)
+      .post('/api/v1/links')
+      .set('Origin', 'https://user.github.io')
+      .set('Content-Type', 'application/json')
+      .send('{"url":');
+    expect(malformed.status).toBe(400);
+    expect(malformed.headers['access-control-allow-origin']).toBe('https://user.github.io');
+
+    const oversized = await request(app)
+      .post('/api/v1/links')
+      .set('Origin', 'https://user.github.io')
+      .send({ url: `https://a.com/${'x'.repeat(11_000)}` });
+    expect(oversized.status).toBe(413);
+    expect(oversized.headers['access-control-allow-origin']).toBe('https://user.github.io');
+  });
+
+  it('redirects page requests to an externally hosted web app', async () => {
+    const app = buildApp({ WEB_DIST_DIR: join(webDist, 'missing'), WEB_APP_URL: 'https://user.github.io/repo/' });
+
+    const home = await request(app).get('/').set('Accept', 'text/html');
+    expect(home.status).toBe(302);
+    expect(home.headers.location).toBe('https://user.github.io/repo/');
+
+    const unknown = await request(app).get('/nope123').set('Accept', 'text/html');
+    expect(unknown.status).toBe(302);
+    expect(unknown.headers.location).toBe('https://user.github.io/repo/not-found');
+  });
 });
 
 describe('links module', () => {
