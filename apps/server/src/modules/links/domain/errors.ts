@@ -5,6 +5,15 @@ export class InvalidUrlError extends DomainError {
   readonly kind = 'validation';
 }
 
+export class UnsafeUrlError extends DomainError {
+  readonly code = 'UNSAFE_URL';
+  readonly kind = 'validation';
+
+  constructor() {
+    super('This link was flagged as unsafe and cannot be shortened.');
+  }
+}
+
 export class InvalidAliasError extends DomainError {
   readonly code = 'INVALID_ALIAS';
   readonly kind = 'validation';
@@ -34,5 +43,14 @@ export class ShortUrlExpiredError extends DomainError {
 
   constructor(code: string) {
     super(`The short link "${code}" has expired.`);
+  }
+}
+
+export class ShortUrlDisabledError extends DomainError {
+  readonly code = 'DISABLED';
+  readonly kind = 'gone';
+
+  constructor(code: string) {
+    super(`The short link "${code}" has been disabled.`);
   }
 }

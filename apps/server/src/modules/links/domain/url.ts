@@ -1,6 +1,5 @@
+import { LINK_URL_MAX_LENGTH as MAX_URL_LENGTH } from '@app/contracts';
 import { InvalidUrlError } from './errors.js';
-
-export const MAX_URL_LENGTH = 2048;
 
 const ALLOWED_PROTOCOLS = new Set(['http:', 'https:']);
 const HAS_SCHEME = /^[a-z][a-z\d+.-]*:\/\//i;
@@ -9,7 +8,7 @@ const HAS_SCHEME = /^[a-z][a-z\d+.-]*:\/\//i;
  * Validates and canonicalises a user-supplied destination URL.
  * Bare hosts like "example.com/page" are assumed to be https.
  */
-export function normalizeTargetUrl(raw: string, blockedHosts: readonly string[] = []): string {
+export function normalizeTargetUrl(raw: string, blockedHosts: readonly string[] = []): URL {
   const trimmed = raw.trim();
   if (!trimmed) {
     throw new InvalidUrlError('Enter a link to shorten.');
@@ -40,5 +39,5 @@ export function normalizeTargetUrl(raw: string, blockedHosts: readonly string[] 
     throw new InvalidUrlError('Links to this site cannot be shortened again.');
   }
 
-  return url.toString();
+  return url;
 }

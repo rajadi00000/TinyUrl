@@ -66,7 +66,14 @@ if (!API_URL) {
     assert((await res.json()).status === 'ok', 'unexpected /health body');
   });
 
+  await check('API dependencies are ready (database, redis)', async () => {
+    const res = await fetch(`${API_URL}/ready`);
+    const body = await res.json().catch(() => ({}));
+    assert(res.ok, `GET /ready returned ${res.status}: ${JSON.stringify(body.checks ?? body)}`);
+  });
+
   await check(`API allows requests from ${origin} (CORS)`, async () => {
+    if (new URL(API_URL).origin === origin) return; // same origin: CORS doesn't apply
     const res = await fetch(`${API_URL}/api/v1/links`, {
       method: 'OPTIONS',
       headers: {
@@ -79,23 +86,45 @@ if (!API_URL) {
     assert(allowed === origin, `preflight allowed "${allowed}"; add ${origin} to the server's CORS_ORIGINS`);
   });
 
-  await check('create link → redirect → click counted', async () => {
+  // With Turnstile enabled, anonymous creation needs a CAPTCHA; a dedicated account avoids that.
+  let cookie = '';
+  if (process.env.SMOKE_EMAIL && process.env.SMOKE_PASSWORD) {
+    await check('sign in with the smoke-test account', async () => {
+      const res = await fetch(`${API_URL}/api/v1/auth/sign-in`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: origin },
+        body: JSON.stringify({ email: process.env.SMOKE_EMAIL, password: process.env.SMOKE_PASSWORD }),
+      });
+      assert(res.ok, `POST /api/v1/auth/sign-in returned ${res.status}`);
+      cookie = (res.headers.get('set-cookie') ?? '').split(';')[0];
+      assert(cookie.startsWith('sid='), 'no session cookie returned');
+    });
+  }
+
+  let link;
+  await check('create link → redirect', async () => {
     const target = `https://example.com/smoke-test?run=${Date.now()}`;
     const created = await fetch(`${API_URL}/api/v1/links`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: origin },
+      headers: { 'Content-Type': 'application/json', Origin: origin, ...(cookie ? { Cookie: cookie } : {}) },
       body: JSON.stringify({ url: target, expiresInDays: 1 }),
     });
-    assert(created.status === 201, `POST /api/v1/links returned ${created.status}`);
-    const link = await created.json();
+    const body = await created.json().catch(() => ({}));
+    assert(created.status === 201, `POST /api/v1/links returned ${created.status}: ${body.error?.code ?? ''}`);
 
-    const redirect = await fetch(link.shortUrl, { redirect: 'manual' });
-    assert(redirect.status === 302, `GET ${link.shortUrl} returned ${redirect.status}`);
+    const redirect = await fetch(body.shortUrl, { redirect: 'manual' });
+    assert(redirect.status === 302, `GET ${body.shortUrl} returned ${redirect.status}`);
     assert(redirect.headers.get('location') === target, `redirected to ${redirect.headers.get('location')}`);
-
-    const stats = await (await fetch(`${API_URL}/api/v1/links/${link.code}`)).json();
-    assert(stats.clicks >= 1, `click count is ${stats.clicks}`);
+    link = body;
   });
+
+  if (link) {
+    // Clicks are flushed in batches (LINK_CLICK_FLUSH_MS), so this may take a retry or two.
+    await check('click is counted', async () => {
+      const stats = await (await fetch(`${API_URL}/api/v1/links/${link.code}`)).json();
+      assert(stats.clicks >= 1, `click count is ${stats.clicks}`);
+    });
+  }
 }
 
 if (failures > 0) {

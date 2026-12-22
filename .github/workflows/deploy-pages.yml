@@ -37,6 +37,7 @@ jobs:
           # "/TinyUrl" for project sites, "" for custom domains.
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           VITE_API_ORIGIN: ${{ vars.API_ORIGIN }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
 
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -74,3 +75,6 @@ jobs:
         env:
           WEB_URL: ${{ needs.deploy.outputs.page_url }}
           API_URL: ${{ vars.API_ORIGIN }}
+          # Optional dedicated account; signed-in creation skips the CAPTCHA when Turnstile is on.
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}

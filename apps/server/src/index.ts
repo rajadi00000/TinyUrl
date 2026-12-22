@@ -8,14 +8,16 @@ try {
 }
 
 const config = loadConfig();
-const platform = createPlatform(config);
+const platform = await createPlatform(config);
+const { logger } = platform;
 
 const server = platform.app.listen(config.port, () => {
-  console.log(`Server listening on ${config.baseUrl}`);
+  platform.start();
+  logger.info({ baseUrl: config.baseUrl, env: config.env }, 'server listening');
 });
 
 function shutdown(signal: string): void {
-  console.log(`${signal} received, shutting down`);
+  logger.info({ signal }, 'shutting down');
   server.close(async () => {
     await platform.dispose();
     process.exit(0);

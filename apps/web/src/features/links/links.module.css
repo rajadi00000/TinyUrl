@@ -4,6 +4,10 @@
   margin-top: 2.5rem;
 }
 
+.sessionHint {
+  margin-top: 1rem;
+}
+
 .slot {
   display: flex;
   gap: 0.5rem;

@@ -1,3 +1,5 @@
+import type { ApiErrorBody } from '@app/contracts';
+
 const API_BASE = `${(import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/+$/, '')}/api/v1`;
 
 export class ApiError extends Error {
@@ -17,10 +19,6 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
-interface ErrorBody {
-  error?: { code?: string; message?: string };
-}
-
 /** Typed JSON request against the platform API. Throws ApiError on any failure. */
 export async function apiRequest<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}): Promise<T> {
   let res: Response;
@@ -28,6 +26,8 @@ export async function apiRequest<T>(path: string, { method = 'GET', body, signal
     res = await fetch(`${API_BASE}${path}`, {
       method,
       signal,
+      // Session cookie; works cross-origin only when the API and site share a registrable domain.
+      credentials: 'include',
       headers: {
         Accept: 'application/json',
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
@@ -41,7 +41,7 @@ export async function apiRequest<T>(path: string, { method = 'GET', body, signal
 
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    const error = (data as ErrorBody | null)?.error;
+    const error = (data as Partial<ApiErrorBody> | null)?.error;
     if (!error) {
       // Not our API answering (static host, proxy error page, ...).
       throw new ApiError('The service is unavailable right now. Try again later.', res.status, 'UNAVAILABLE');

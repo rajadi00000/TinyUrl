@@ -1,49 +1,36 @@
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
-
-export type Database = DatabaseSync;
-
-export function openDatabase(filePath: string): Database {
-  if (filePath !== ':memory:') mkdirSync(dirname(filePath), { recursive: true });
-  const db = new DatabaseSync(filePath);
-  db.exec('PRAGMA journal_mode = WAL');
-  db.exec('PRAGMA foreign_keys = ON');
-  db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
-    module     TEXT    NOT NULL,
-    version    INTEGER NOT NULL,
-    applied_at INTEGER NOT NULL,
-    PRIMARY KEY (module, version)
-  )`);
-  return db;
+export interface QueryResult<T> {
+  rows: T[];
+  rowCount: number;
 }
 
-/**
- * Applies pending migrations for one module. Migrations are append-only:
- * never edit or reorder an entry once it has shipped.
- */
-export function migrate(db: Database, module: string, migrations: readonly string[]): void {
-  const { version } = db
-    .prepare('SELECT COALESCE(MAX(version), 0) AS version FROM schema_migrations WHERE module = ?')
-    .get(module) as { version: number };
-  const record = db.prepare('INSERT INTO schema_migrations (module, version, applied_at) VALUES (?, ?, ?)');
+export interface Queryable {
+  /** One parameterised statement ($1, $2, ...). */
+  query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<QueryResult<T>>;
+  /** One or more statements without parameters (migrations). */
+  exec(sql: string): Promise<void>;
+}
 
-  for (let next = version; next < migrations.length; next++) {
-    db.exec('BEGIN');
-    try {
-      db.exec(migrations[next]!);
-      record.run(module, next + 1, Date.now());
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
+/** Postgres-dialect database shared by all modules. Backed by `pg` in production and PGlite locally. */
+export interface Database extends Queryable {
+  transaction<R>(fn: (tx: Queryable) => Promise<R>): Promise<R>;
+  close(): Promise<void>;
+}
+
+export interface DatabaseConfig {
+  url: string | undefined;
+  poolMax: number;
+  pgliteDataDir: string;
+}
+
+export async function openDatabase(config: DatabaseConfig): Promise<Database> {
+  if (config.url) {
+    const { createPostgresDatabase } = await import('./postgres.js');
+    return createPostgresDatabase(config.url, config.poolMax);
   }
+  const { createPgliteDatabase } = await import('./pglite.js');
+  return createPgliteDatabase(config.pgliteDataDir);
 }
 
 export function isUniqueViolation(err: unknown): boolean {
-  if (!(err instanceof Error)) return false;
-  const errcode = (err as { errcode?: number }).errcode;
-  // SQLITE_CONSTRAINT_PRIMARYKEY (1555) / SQLITE_CONSTRAINT_UNIQUE (2067)
-  return errcode === 1555 || errcode === 2067 || /UNIQUE constraint failed/i.test(err.message);
+  return (err as { code?: unknown })?.code === '23505';
 }

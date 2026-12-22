@@ -1,5 +1,8 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { ApiError } from '../../shared/api/client';
+import { useSession } from '../../shared/session/SessionProvider';
+import { HumanCheck, humanCheckEnabled } from '../../shared/ui/HumanCheck';
 import { linksApi, type ShortLink } from './api';
 import styles from './links.module.css';
 
@@ -26,6 +29,11 @@ export function ShortenForm({ onCreated }: ShortenFormProps) {
   const [expiresInDays, setExpiresInDays] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { user } = useSession();
+  const needsHumanCheck = humanCheckEnabled && !user;
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [checkKey, setCheckKey] = useState(0);
+  const handleToken = useCallback((token: string | null) => setCaptchaToken(token), []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,6 +45,10 @@ export function ShortenForm({ onCreated }: ShortenFormProps) {
       urlRef.current?.focus();
       return;
     }
+    if (needsHumanCheck && !captchaToken) {
+      setError('Complete the “I am human” check first.');
+      return;
+    }
 
     setBusy(true);
     try {
@@ -44,6 +56,7 @@ export function ShortenForm({ onCreated }: ShortenFormProps) {
         url: trimmedUrl,
         alias: alias.trim() || undefined,
         expiresInDays: expiresInDays ? Number(expiresInDays) : undefined,
+        captchaToken: needsHumanCheck ? (captchaToken ?? undefined) : undefined,
       });
       onCreated(link);
       setUrl('');
@@ -53,6 +66,8 @@ export function ShortenForm({ onCreated }: ShortenFormProps) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.');
     } finally {
       setBusy(false);
+      // Tokens are single-use.
+      if (needsHumanCheck) setCheckKey((k) => k + 1);
     }
   }
 
@@ -129,11 +144,25 @@ export function ShortenForm({ onCreated }: ShortenFormProps) {
         </div>
       </details>
 
+      {needsHumanCheck && <HumanCheck onToken={handleToken} resetKey={checkKey} />}
+
       {error && (
         <p id={`${id}-error`} className="form-error" role="alert">
           {error}
         </p>
       )}
+
+      <p className={`hint ${styles.sessionHint}`}>
+        {user ? (
+          <>
+            Links you create are saved to <Link to="/links">My links</Link>, with daily click counts.
+          </>
+        ) : (
+          <>
+            <Link to="/sign-in">Sign in</Link> to keep your links and see daily click counts.
+          </>
+        )}
+      </p>
     </form>
   );
 }

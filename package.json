@@ -5,15 +5,18 @@
   "private": true,
   "type": "module",
   "workspaces": [
+    "packages/*",
     "apps/*"
   ],
   "engines": {
     "node": ">=22.13"
   },
   "scripts": {
-    "dev": "concurrently -k -n server,web -c blue,magenta \"npm run dev -w @app/server\" \"npm run dev -w @app/web\"",
-    "build": "npm run build -w @app/web && npm run build -w @app/server",
+    "postinstall": "npm run build -w @app/contracts",
+    "dev": "concurrently -k -n contracts,server,web -c gray,blue,magenta \"npm run dev -w @app/contracts\" \"npm run dev -w @app/server\" \"npm run dev -w @app/web\"",
+    "build": "npm run build -w @app/contracts && npm run build -w @app/web && npm run build -w @app/server",
     "start": "npm start -w @app/server",
+    "migrate": "npm run migrate -w @app/server",
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "smoke": "node scripts/smoke-test.mjs"

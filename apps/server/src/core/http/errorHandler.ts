@@ -1,11 +1,9 @@
+import type { ApiErrorBody } from '@app/contracts';
 import type { ErrorRequestHandler, Request } from 'express';
 import { ZodError } from 'zod';
 import { DomainError, type ErrorKind } from '../errors.js';
+import type { ErrorReporter } from '../observability/errorReporter.js';
 import type { WebUi } from './webUi.js';
-
-export interface ErrorBody {
-  error: { code: string; message: string; details?: unknown };
-}
 
 const STATUS_BY_KIND: Record<ErrorKind, number> = {
   validation: 400,
@@ -16,7 +14,7 @@ const STATUS_BY_KIND: Record<ErrorKind, number> = {
   gone: 410,
 };
 
-function toHttpError(err: unknown): { status: number; body: ErrorBody } {
+function toHttpError(err: unknown): { status: number; body: ApiErrorBody } {
   if (err instanceof ZodError) {
     return {
       status: 400,
@@ -45,10 +43,13 @@ function wantsJson(req: Request): boolean {
   return req.path.startsWith('/api/') || !req.accepts('html');
 }
 
-export function createErrorHandler(webUi: WebUi): ErrorRequestHandler {
+export function createErrorHandler(webUi: WebUi, errorReporter: ErrorReporter): ErrorRequestHandler {
   return (err, req, res, _next) => {
     const { status, body } = toHttpError(err);
-    if (status >= 500) console.error(err);
+    if (status >= 500) {
+      req.log?.error({ err }, 'unhandled error');
+      errorReporter.capture(err, { requestId: req.id, method: req.method, route: req.route?.path });
+    }
     if (wantsJson(req)) {
       res.status(status).json(body);
     } else {

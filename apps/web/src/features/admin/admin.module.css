@@ -1,0 +1,58 @@
+.section {
+  margin-top: 2.5rem;
+}
+
+.lookup {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 28rem;
+  margin-top: 0.75rem;
+}
+
+.list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+
+.item {
+  padding: 1rem 0;
+  border-bottom: 1px dashed var(--rule);
+}
+
+.item :global(.actions) {
+  margin-top: 0.75rem;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+}
+
+.short {
+  font: 600 1rem/1.3 var(--font-mono);
+  color: var(--ink);
+}
+
+.target {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  color: var(--slate);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.report {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--slate);
+}
+
+.details {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--ink);
+}

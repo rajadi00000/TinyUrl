@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import type { CodeGenerator } from '../../application/ports/CodeGenerator.js';
+import type { CodeGenerator } from '../../application/ports.js';
 
 const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 

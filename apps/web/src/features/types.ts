@@ -3,6 +3,8 @@ import type { RouteObject } from 'react-router';
 export interface NavItem {
   label: string;
   to: string;
+  /** Who sees the item. Defaults to everyone. */
+  visibleTo?: 'everyone' | 'signed-in' | 'signed-out' | 'admin';
 }
 
 /**
